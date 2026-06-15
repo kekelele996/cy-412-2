@@ -3,6 +3,7 @@ package com.smartestate.controller;
 import com.smartestate.common.Constants;
 import com.smartestate.common.Result;
 import com.smartestate.dto.RepairAssignRequest;
+import com.smartestate.dto.RepairRateRequest;
 import com.smartestate.dto.RepairRequest;
 import com.smartestate.dto.RepairStatusRequest;
 import com.smartestate.entity.Repair;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/repairs")
@@ -56,5 +58,20 @@ public class RepairController {
         String role = (String) request.getAttribute(Constants.CURRENT_USER_ROLE);
         LogUtil.info("RepairController status repair_id=%s status=%s role=%s", id, body.getStatus(), role);
         return Result.ok(repairService.updateStatus(id, role, body));
+    }
+
+    @PutMapping("/{id}/rate")
+    public Result<Repair> rate(@PathVariable Long id, @RequestBody RepairRateRequest body, HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute(Constants.CURRENT_USER_ID);
+        String role = (String) request.getAttribute(Constants.CURRENT_USER_ROLE);
+        LogUtil.info("RepairController rate repair_id=%s rating=%s role=%s", id, body.getRating(), role);
+        return Result.ok(repairService.rate(id, userId, role, body));
+    }
+
+    @GetMapping("/satisfaction-stats")
+    public Result<List<Map<String, Object>>> satisfactionStats(HttpServletRequest request) {
+        String role = (String) request.getAttribute(Constants.CURRENT_USER_ROLE);
+        LogUtil.info("RepairController satisfactionStats role=%s", role);
+        return Result.ok(repairService.getSatisfactionStats(role));
     }
 }

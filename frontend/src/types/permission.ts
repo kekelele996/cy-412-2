@@ -6,6 +6,8 @@ export type PermissionCode =
   | 'repair:create'
   | 'repair:assign'
   | 'repair:update'
+  | 'repair:rate'
+  | 'repair:stats'
   | 'payment:view'
   | 'payment:pay'
   | 'announcement:view'

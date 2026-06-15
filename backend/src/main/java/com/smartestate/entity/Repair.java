@@ -22,6 +22,7 @@ public class Repair {
     private String status = RepairConstants.PENDING;
     private Long handlerId;
     private Integer rating;
+    private String ratingComment;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

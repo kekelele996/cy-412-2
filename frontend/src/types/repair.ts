@@ -11,6 +11,7 @@ export interface Repair {
   status: RepairStatus;
   handlerId?: number;
   rating?: number;
+  ratingComment?: string;
   createdAt: string;
   updatedAt: string;
   user?: User;
@@ -21,4 +22,15 @@ export interface RepairPayload {
   title: string;
   description: string;
   type: Repair['type'];
+}
+
+export interface RepairRatePayload {
+  rating: number;
+  ratingComment?: string;
+}
+
+export interface SatisfactionDayStat {
+  date: string;
+  count: number;
+  avgRating: number;
 }

@@ -20,7 +20,12 @@ import com.smartestate.utils.LogUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -112,6 +117,72 @@ public class RepairServiceImpl implements RepairService {
                 String.format(template, id, role) + " | formatter=" + CommonFormatter.repairStatusText(request.getStatus()));
         hydrate(repair);
         return repair;
+    }
+
+    @Override
+    public Repair rate(Long id, Long userId, String role, RepairRateRequest request) {
+        if (request.getRating() == null || request.getRating() < 1 || request.getRating() > 5) {
+            throw new IllegalArgumentException(ErrorCode.REPAIR_RATE_INVALID.format(id, role));
+        }
+        Repair repair = repairMapper.selectById(id);
+        if (repair == null) {
+            throw new IllegalArgumentException(ErrorCode.REPAIR_NOT_FOUND.format(id, role));
+        }
+        if (!RepairConstants.DONE.equals(repair.getStatus()) && !RepairConstants.CLOSED.equals(repair.getStatus())) {
+            throw new IllegalArgumentException(ErrorCode.REPAIR_RATE_STATUS_INVALID.format(id, role));
+        }
+        if (!repair.getUserId().equals(userId)) {
+            throw new IllegalArgumentException(ErrorCode.REPAIR_RATE_PERMISSION_DENIED.format(id, role));
+        }
+        repair.setRating(request.getRating());
+        repair.setRatingComment(request.getRatingComment());
+        repair.setUpdatedAt(LocalDateTime.now());
+        repairMapper.updateById(repair);
+        operationLogService.record(userId, role, "repair.rate", "Repair", id,
+                String.format(LogTemplates.REPAIR_RATING, id, request.getRating(), role) + " | " + Messages.FRONT_REPAIR_RATED);
+        hydrate(repair);
+        return repair;
+    }
+
+    @Override
+    public List<Map<String, Object>> getSatisfactionStats(String role) {
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = today.minusDays(29);
+        List<Map<String, Object>> result = new ArrayList<>();
+        LambdaQueryWrapper<Repair> wrapper = new LambdaQueryWrapper<Repair>()
+                .isNotNull(Repair::getRating)
+                .ge(Repair::getUpdatedAt, startDate.atStartOfDay())
+                .le(Repair::getUpdatedAt, today.atTime(23, 59, 59))
+                .orderByAsc(Repair::getUpdatedAt);
+        List<Repair> ratedRepairs = repairMapper.selectList(wrapper);
+        Map<LocalDate, List<Integer>> dailyRatings = new LinkedHashMap<>();
+        for (int i = 0; i < 30; i++) {
+            LocalDate date = startDate.plusDays(i);
+            dailyRatings.put(date, new ArrayList<>());
+        }
+        for (Repair repair : ratedRepairs) {
+            LocalDate date = repair.getUpdatedAt().toLocalDate();
+            if (dailyRatings.containsKey(date) && repair.getRating() != null) {
+                dailyRatings.get(date).add(repair.getRating());
+            }
+        }
+        for (Map.Entry<LocalDate, List<Integer>> entry : dailyRatings.entrySet()) {
+            Map<String, Object> dayStats = new LinkedHashMap<>();
+            dayStats.put("date", entry.getKey().toString());
+            List<Integer> ratings = entry.getValue();
+            int count = ratings.size();
+            dayStats.put("count", count);
+            if (count > 0) {
+                double avg = ratings.stream().mapToInt(Integer::intValue).average().orElse(0.0);
+                BigDecimal avgRounded = BigDecimal.valueOf(avg).setScale(1, RoundingMode.HALF_UP);
+                dayStats.put("avgRating", avgRounded.doubleValue());
+            } else {
+                dayStats.put("avgRating", 0.0);
+            }
+            result.add(dayStats);
+        }
+        LogUtil.info(LogTemplates.DASHBOARD_STATS, role);
+        return result;
     }
 
     private void hydrate(Repair repair) {

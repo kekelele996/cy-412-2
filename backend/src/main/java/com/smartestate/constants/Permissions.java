@@ -6,6 +6,8 @@ public final class Permissions {
     public static final String REPAIR_CREATE = "repair:create";
     public static final String REPAIR_ASSIGN = "repair:assign";
     public static final String REPAIR_UPDATE = "repair:update";
+    public static final String REPAIR_RATE = "repair:rate";
+    public static final String REPAIR_STATS = "repair:stats";
     public static final String PAYMENT_VIEW = "payment:view";
     public static final String PAYMENT_PAY = "payment:pay";
     public static final String ANNOUNCEMENT_VIEW = "announcement:view";

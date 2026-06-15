@@ -25,6 +25,8 @@ public class RbacInterceptor implements HandlerInterceptor {
             Map.entry("POST /repairs", Permissions.REPAIR_CREATE),
             Map.entry("PUT /repairs/.*/assign", Permissions.REPAIR_ASSIGN),
             Map.entry("PUT /repairs/.*/status", Permissions.REPAIR_UPDATE),
+            Map.entry("PUT /repairs/.*/rate", Permissions.REPAIR_RATE),
+            Map.entry("GET /repairs/satisfaction-stats", Permissions.REPAIR_STATS),
             Map.entry("GET /payments", Permissions.PAYMENT_VIEW),
             Map.entry("POST /payments/.*/pay", Permissions.PAYMENT_PAY),
             Map.entry("POST /payments/generate", Permissions.PAYMENT_VIEW),
